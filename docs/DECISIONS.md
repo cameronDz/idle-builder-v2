@@ -230,3 +230,38 @@ Total: ~60 lines across 6 files. No new state, no localStorage migration, no new
 - No test framework is added until the Phase 1 revamp (timer single source of truth, time-based production, versioned save) is done. Vitest comes after that.
 - There are no real players yet, so the save format may change without migration code. An invalid or old save starts a new game. This will be revisited before the itch.io release.
 - Sound and visual effects are both in scope eventually, visual first.
+
+---
+
+> Decisions 17–20 were made during the March–April Copilot sprint and weren't recorded at the time. They were reconstructed on 2026-12-15 from the PR history. The rationale is inferred from the PR descriptions.
+
+## Decision 17 — Time Reduction Boosts replace the Achievement system
+**Date:** 2026-03-24 (PR #33)
+**Decision:** Drop the planned Achievement system. Instead, players spend resources to shorten an active construction timer.
+
+**Rationale:** Achievements reward milestones passively. Boosts give the player an active spending decision and a resource sink beyond build and upgrade costs.
+
+---
+
+## Decision 18 — Boost tiers expanded to 10, with display filtering
+**Date:** 2026-03-25 → 2026-04-10 (PRs #34, #35, #37, #40–#42, #46, #54)
+**Status:** To be revisited under Decision 13 (trim to about 4 tiers once the duration curve is flattened)
+**Decision:** Add tiers up to -6 years. Scale boost cost by castle level. Show only tiers whose reduction is ≤ 2× the remaining time, at most the 4 largest. Hide boosts once the free ⚡ Finish (≤ 30 s) is available.
+
+**Rationale:** The ×2.5 duration curve produced build times of weeks to years at high levels. Each new tier kept boosts relevant as timers grew. The filtering keeps the modal from listing useless or overwhelming options.
+
+---
+
+## Decision 19 — Offline production capped at 3 hours
+**Date:** 2026-03-25 (PR #39)
+**Decision:** On return, award production for the time away, capped at 3 h, and only if at least 1 min has passed. Show a summary modal.
+
+**Rationale:** This is the standard idle-game "welcome back" reward. The cap stops very long absences from trivializing progression. Timers aren't capped: they're timestamp-based and finish in real time regardless. To be re-checked against the Decision 13 pacing target.
+
+---
+
+## Decision 20 — Stone Castle pre-placed on a new game
+**Date:** 2026-04-13 (PRs #68, #69)
+**Decision:** A new save starts with the castle at tile (2,0), already under construction. In the selector, the castle is listed first only when it's missing. The castle can be destroyed only at level ≤ 1 while it's the only building.
+
+**Rationale:** Placing the castle was a forced first action with no real choice in it, so automating it removes friction. Decision 15 extends the same behavior to post-prestige resets.

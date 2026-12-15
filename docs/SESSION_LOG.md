@@ -1,5 +1,52 @@
 # Session Log
 
+## Session 4.0 — 2026-12-15
+### Goals
+- Bring the toolchain up to date, re-baseline the docs after the undocumented April sprint, and set the roadmap
+
+### What got done
+- **Chore:** pnpm 9 → 10.34.10 (`packageManager`), Node 24 (`.nvmrc`, `engines`). CI reads both pins, and deploy runs `--frozen-lockfile` and `pnpm lint`. esbuild/@swc/core build scripts are allowlisted. The preinstall guard no longer needs `npx`.
+- **Docs:** added `CLAUDE.md` and `docs/NEXT_STEPS.md` (the roadmap). Recorded owner Decisions 12–16 (goal, 10 h pacing target, food/grid removal confirmed, castle re-seed after prestige, no tests until the revamp, saves may break).
+- **Docs:** re-baselined `DESIGN.md` against the code, added this log entry and the sprint entry below, recorded Decisions 17–20, and fixed the README (5×4 grid, project tree).
+- **Chore:** added Claude Code skills and agents under `.claude/`.
+
+### What's broken/missing
+- See DESIGN.md § Known Issues: the timer state is copied and drifts, background tabs under-earn, the castle isn't re-seeded after prestige.
+- The ×2.5 duration curve makes prestige 4+ impractical (about 190,000 h to reach prestige 10).
+
+### Next session priorities
+- NEXT_STEPS Phase 1 item 1: a single source of truth for building timers
+- Phase 2: balance script and the ×1.35 curve
+
+---
+
+## Sessions 2.2 – 3.x — 2026-03-25 → 2026-04-19 (Copilot sprint, reconstructed)
+> Reconstructed on 2026-12-15 from the merge history (PRs #34–#71). These PRs didn't update this log at the time.
+
+### What got done
+- **Time boosts expanded** (#34, #35, #37, #40–#42, #44–#46, #54): from 2 tiers to 10 (-1 min … -6 years). Boost cost scales with the castle level. Tiers are filtered to those with remaining time ≥ 50 % of the reduction, and at most 4 are shown. Boosts are hidden once the free ⚡ Finish is available (≤ 30 s). `formatTime` gained days, weeks and years.
+- **Number formatting** (#36–#38): `formatNumber` (k/m/b/t) for costs and production. Unaffordable resources are shown in red.
+- **Offline progress** (#39): up to 3 h of production is awarded on return, with a summary modal.
+- **Destroy building** (#42, #43, #69): a trash-can button with confirmation. The castle can be destroyed only at level ≤ 1 when it's the only building.
+- **Lumber Yard max count** 4 → 5 → 6 → 7 (#36, #43, #48).
+- **Icons:** resource emojis → SVG (#47); emoji that didn't render on desktop fixed (#57, #65); unique icons per tier (#66); custom SVG building icons (#71).
+- **Docs sync** (#49): DESIGN.md building values synced to the code, and the test stubs removed.
+- **Mobile** (#50–#54, #60–#64): touch targets, font sizes, landscape layout, resource-bar scroll lock, prestige panel above the grid on mobile, equal-width grid columns.
+- **Synergies removed from the docs** (#53); they were never implemented.
+- **Copilot scaffolding** (#55): `.github/copilot-instructions.md`, instructions, prompts and the setup workflow.
+- **Release prep** (#56): version 1.0.0, meta tags, three favicon options.
+- **Prestige:** castle requirements retuned to 5 / 8 / 10 / 12 / 15 / 20 (#58). Prestige-available badge (#59). Build-speed perk (#32, so the panel shows 4 bonuses).
+- **Dev mode** (#60): the Clear Grid / Clear Resources buttons are hidden behind `localStorage.devMode`.
+- **Food removed, grid 5×5 → 5×4, Forge buffed to 6 ore/s with max 2** (#67).
+- **Castle pre-placed at (2,0)** on a new game; selector order changed (#68, #69).
+- **ConfirmDialog** replaced every `window.confirm` (#70).
+
+### What's broken/missing
+- The docs drifted from the code during this period (fixed in Session 4.0)
+- No visual effects or sound; the `copilot/add-sounds-graphic-effects` branch was created but is empty
+
+---
+
 ## Session 2.1 — 2026-03-25
 ### Goals
 - Replace the planned Achievement system with Time Reduction Upgrades
@@ -101,34 +148,3 @@
   - Implement production tick engine (gold/wood/stone per completed building)
   - Connect ResourceBar to live resource state
 
----
-
-## Session 2 — [DATE]
-### Goals
-### What got done
-### What's broken/missing
-### Next session priorities
-
----
-
-## Session 3 — [DATE]
-### Goals
-### What got done
-### What's broken/missing
-### Next session priorities
-
----
-
-## Session 4 — [DATE]
-### Goals
-### What got done
-### What's broken/missing
-### Next session priorities
-
----
-
-## Session 5 — [DATE]
-### Goals
-### What got done
-### What's broken/missing
-### Next session priorities

@@ -2,7 +2,7 @@
 
 **Idle Builder v2** — A settlement-building idle game with resource production and prestige resets. Built with React 19 + TypeScript + Vite 7.
 
-Place buildings on a 5×5 grid, manage resources, level up your settlement, and eventually prestige for permanent multipliers. Progress persists even when you're away.
+Place buildings on a 5×4 grid, manage resources, level up your settlement, and eventually prestige for permanent multipliers. Progress persists even when you're away.
 
 ---
 
@@ -79,35 +79,30 @@ Dev mode is read once on mount and is never enabled in production by default.
 
 ```
 idle-builder-v2/
-├── .github/workflows/     # GitHub Actions CI/CD
-│   └── deploy.yml         # Auto-deploy to GitHub Pages on push to main
+├── .claude/                # Claude Code skills and agents (see CLAUDE.md)
+├── .github/
+│   ├── copilot-instructions.md, instructions/, prompts/   # Copilot guidance
+│   └── workflows/          # deploy.yml (GitHub Pages), copilot-setup-steps.yml
 ├── docs/
-│   ├── DESIGN.md          # Full game design document
-│   ├── DECISIONS.md       # Key architecture decisions with rationale
-│   └── SESSION_LOG.md     # Session-by-session progress notes
+│   ├── DESIGN.md           # Game design as currently built
+│   ├── DECISIONS.md        # Numbered design and architecture decisions
+│   ├── NEXT_STEPS.md       # Roadmap
+│   └── SESSION_LOG.md      # Session-by-session progress notes
+├── public/                 # favicon(s)
 ├── src/
-│   ├── assets/            # Static assets (icons, images)
-│   ├── components/        # React UI components
-│   │   ├── BuildingSelector  # Modal to pick building type when placing
-│   │   ├── Grid              # 5×5 grid container
-│   │   ├── GridCell          # Individual cell (empty / occupied states)
-│   │   └── ResourceBar       # Top bar showing gold/wood/stone counts
-│   ├── config/
-│   │   └── buildings.ts   # Building definitions (costs, production, timers)
-│   ├── hooks/
-│   │   ├── useGridSystem.ts  # Grid state management + localStorage persistence
-│   │   └── useTimer.ts       # Construction timer (offline-aware, per-level scaling)
-│   ├── types/
-│   │   └── game.ts        # All core TypeScript interfaces
-│   ├── utils/
-│   │   └── timeUtils.ts   # formatTime helper (ms → "1m 30s")
-│   ├── App.tsx            # Root component
-│   ├── index.css          # Global reset / base styles
-│   └── main.tsx           # React entry point
-├── index.html             # Vite entry HTML
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
+│   ├── assets/icons/       # SVG building (base/enhanced/ultra) and resource icons
+│   ├── components/         # Grid, GridCell, BuildingDetail, BuildingSelector, PrestigePanel,
+│   │                       # ResourceBar, OfflineProgressModal, ConfirmDialog, ResourceIcon
+│   ├── config/             # buildings.ts, timeBoosts.ts, icon maps (balance data lives here)
+│   ├── hooks/              # useGridSystem, useTimer, useResources, useProductionTick,
+│   │                       # useOfflineProgress, usePrestige, useBodyScrollLock
+│   ├── types/game.ts       # Core interfaces
+│   ├── utils/              # buildingUtils (costs, discounts, number format), timeUtils
+│   ├── App.tsx
+│   └── main.tsx
+├── CLAUDE.md               # Guide for Claude Code
+├── .nvmrc                  # Node 24
+└── package.json            # pnpm 10 (packageManager)
 ```
 
 ---
@@ -117,18 +112,11 @@ idle-builder-v2/
 See [docs/DESIGN.md](docs/DESIGN.md) for the full game design document.
 
 **Core loop:**
-1. Place a building on the grid (costs resources)
-2. Start the construction timer
-3. Wait — timer runs even when offline via localStorage
-4. Complete → building produces resources per tick
-5. Level up (longer timer, higher output)
-6. Fill the grid → unlock prestige
-7. Prestige → reset grid, gain permanent multiplier
-8. Repeat with boosted rates
+1. Start with the Stone Castle already placed and under construction
+2. Place buildings on the grid (costs resources; construction starts if a slot is free)
+3. Wait. Timers keep running while you're away, and up to 3 h of production is awarded on return
+4. Acknowledge completion, and the building starts producing
+5. Level up (costs more, takes longer, produces more). Other buildings can't pass the castle's level
+6. Get the castle to the required level, then prestige for permanent bonuses (up to 10 times)
 
-**Session Plan:**
-- **Session 1** — Scaffold + grid + timer system *(this PR)*
-- **Session 2** — Resource system, building costs, production ticks
-- **Session 3** — Prestige, juice & polish
-- **Session 4** — Bug bash, mobile responsiveness, persistence hardening
-- **Session 5** — Build, deploy to itch.io, release
+**Status and roadmap:** see [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md).

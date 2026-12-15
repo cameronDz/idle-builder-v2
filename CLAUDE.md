@@ -66,7 +66,7 @@ Saves are not versioned and have no migration. Changing the shape of `Resources`
 - `removeBuilding` doesn't delete that building's `timer_<id>` key. `clearGrid` deletes every `timer_*` key.
 - After a prestige the grid is empty and the castle is **not** re-seeded. This is a known bug: per Decision 15 it should be re-seeded the same way as on a new game.
 - Background tabs throttle `setInterval`, and offline progress is computed only on mount, so a hidden tab earns less than it should.
-- `README.md` and `docs/DESIGN.md` are **stale**. They still describe a 5×5 grid, food plus Farm/Barn/Windmill, 2 boost tiers and different prestige thresholds. Trust the code, and update the docs when you change behavior.
+- `docs/DESIGN.md` describes the game **as currently built** (re-baselined 2026-12-15). If you change behavior, update it in the same PR, along with `SESSION_LOG.md` and, for design choices, `DECISIONS.md`. Earlier drift happened because about 35 PRs skipped this.
 
 ## Direction
 

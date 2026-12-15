@@ -44,7 +44,7 @@ The game was built through about 70 Copilot-agent PRs (Mar 19 to Apr 19, 2026). 
 
 ---
 
-## Phase 0: Re-baseline docs (small, do first)
+## Phase 0: Re-baseline docs ✅ done 2026-12-15
 
 1. Rewrite `DESIGN.md` § Buildings, § Prestige, § Time Reduction and § Architecture/Data Models to match the code.
 2. Add `SESSION_LOG.md` entries summarizing PRs #37–#71 (or a single "Copilot April sprint" entry), and delete the empty Session 2–5 templates.
