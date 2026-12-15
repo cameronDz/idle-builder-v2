@@ -10,7 +10,9 @@
 2. Validate before and after meaningful code edits:
    - `pnpm lint`
    - `pnpm build`
-3. Do not introduce new tooling unless explicitly requested.
+3. Do not introduce new tooling unless explicitly requested. In particular, no test framework until the Phase 1 revamp in `docs/NEXT_STEPS.md` is done.
+4. Read `docs/NEXT_STEPS.md` (roadmap) and `docs/DECISIONS.md` before gameplay changes. Record new design decisions there, and log progress in `docs/SESSION_LOG.md`.
+5. Keep this file in sync with `CLAUDE.md` (Claude Code works on this repo too).
 
 ## Codebase map
 - App entry: `src/main.tsx`, `src/App.tsx`

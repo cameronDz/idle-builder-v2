@@ -192,3 +192,41 @@ Both models require the player to invest in two building types — that resource
 Total: ~60 lines across 6 files. No new state, no localStorage migration, no new hooks.
 
 **Resolution:** Implemented in the current session. All five requirements are live.
+
+---
+
+## Decision 12 — Project goal: release and portfolio
+**Date:** 2026-12-15
+**Decision:** The project aims for a public itch.io release and also serves as a learning and portfolio project.
+
+**Rationale:** Release quality (balance, polish, save robustness) matters, and so does clean, well-documented code that others can read.
+
+---
+
+## Decision 13 — Pacing target: prestige 10 in about 10 hours
+**Date:** 2026-12-15
+**Decision:** A player should reach prestige 10 in about 10 hours of total play. Time Reduction boosts are a convenience, not a requirement.
+
+**Context:** The current `duration × 2.5^level` curve puts the castle's build time to prestige 10 at about 190,000 hours. Late prestiges can only be reached with the -1 year and -6 year boosts. See `docs/NEXT_STEPS.md` § Phase 2 for the modelled alternatives. The starting point is ×1.35 per level, about 7.1 h of castle time.
+
+---
+
+## Decision 14 — Food and 5×5 grid removal confirmed as deliberate
+**Date:** 2026-12-15
+**Decision:** Removing the food resource (with Farm, Barn and Windmill) and shrinking the grid to 5×4 (PR #67) were intentional. They are not to be restored.
+
+---
+
+## Decision 15 — Castle is re-placed automatically after prestige
+**Date:** 2026-12-15
+**Decision:** After a prestige the Stone Castle is seeded at (2,0), the same as on a new game. The player no longer has to place it from the selector.
+
+---
+
+## Decision 16 — Workflow: no tests until the revamp; saves may break freely
+**Date:** 2026-12-15
+**Decision:**
+- Both Claude Code and GitHub Copilot work on this repo. `CLAUDE.md` and `.github/copilot-instructions.md` are kept in sync.
+- No test framework is added until the Phase 1 revamp (timer single source of truth, time-based production, versioned save) is done. Vitest comes after that.
+- There are no real players yet, so the save format may change without migration code. An invalid or old save starts a new game. This will be revisited before the itch.io release.
+- Sound and visual effects are both in scope eventually, visual first.

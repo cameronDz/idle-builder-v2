@@ -19,7 +19,7 @@ pnpm build      # tsc -b && vite build -> dist/
 pnpm preview
 ```
 
-There is **no test framework**. Validate with `pnpm lint` and `pnpm build`, then check by hand in the browser. A push to `master` deploys to GitHub Pages (`.github/workflows/deploy.yml`, which runs lint and build).
+There is **no test framework**, and none should be added until the Phase 1 revamp in `docs/NEXT_STEPS.md` is done (Decision 16). Validate with `pnpm lint` and `pnpm build`, then check by hand in the browser. A push to `master` deploys to GitHub Pages (`.github/workflows/deploy.yml`, which runs lint and build).
 
 ## Architecture
 
@@ -57,16 +57,20 @@ Props are threaded down by hand (App → Grid → GridCell → BuildingDetail). 
 ### localStorage keys
 
 `idle-builder-resources`, `idle-builder-grid`, `idle-builder-instances`, `idle-builder-prestige`, `idle-builder-last-seen`, `timer_<instanceId>` (one per building), `devMode`.
-Saves are not versioned and have no migration. Changing the shape of `Resources` or `BuildingInstance` will break existing saves (they load as `undefined`/`NaN`).
+Saves are not versioned and have no migration. Changing the shape of `Resources` or `BuildingInstance` will break existing saves (they load as `undefined`/`NaN`). There are no real players yet, so breaking the save format is acceptable; reset rather than migrate (Decision 16).
 
 ## Gotchas
 
 - **Two sources of truth for timers.** `useTimer` (in `OccupiedCell`, persisted to `timer_<id>`) is authoritative. `BuildingInstance.buildingTimer` is a copy that is synced only from the start/finish/acknowledge handlers, not on a natural tick completion. Production, prestige gating and slot counts read the copy, so they lag until the player acknowledges.
 - **StrictMode is on** (`main.tsx`). Don't put side effects (localStorage writes, other setters) inside `setState` updaters; it already caused one bug (see SESSION_LOG 1.2). `usePrestige.prestige()` and several `useTimer` callbacks still do this.
 - `removeBuilding` doesn't delete that building's `timer_<id>` key. `clearGrid` deletes every `timer_*` key.
-- After a prestige the grid is empty and the castle is **not** re-seeded; the player places it from the selector.
+- After a prestige the grid is empty and the castle is **not** re-seeded. This is a known bug: per Decision 15 it should be re-seeded the same way as on a new game.
 - Background tabs throttle `setInterval`, and offline progress is computed only on mount, so a hidden tab earns less than it should.
 - `README.md` and `docs/DESIGN.md` are **stale**. They still describe a 5×5 grid, food plus Farm/Barn/Windmill, 2 boost tiers and different prestige thresholds. Trust the code, and update the docs when you change behavior.
+
+## Direction
+
+`docs/NEXT_STEPS.md` is the current roadmap. Key targets: prestige 10 in about 10 hours of play (Decision 13), with speed-ups as a convenience. Food and the 5×5 grid were removed on purpose (Decision 14).
 
 ## Conventions
 
@@ -74,4 +78,4 @@ Saves are not versioned and have no migration. Changing the shape of `Resources`
 - Gameplay numbers go in `src/config/*`, not in components.
 - JSX string literals are written as `{'text'}`. Follow the existing style.
 - Keep PRs small. Record design changes in `docs/DECISIONS.md` (numbered decisions with rationale) and progress in `docs/SESSION_LOG.md`.
-- `.github/copilot-instructions.md`, `.github/instructions/` and `.github/prompts/` hold the guidance earlier Copilot agents followed. Keep them consistent with this file.
+- Copilot works on this repo too. `.github/copilot-instructions.md`, `.github/instructions/` and `.github/prompts/` are its guidance. **Keep them in sync with this file** whenever a workflow rule changes.
