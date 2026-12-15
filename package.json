@@ -20,7 +20,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "balance": "node --import ./scripts/ts-hooks.mjs scripts/balance.ts"
   },
   "dependencies": {
     "react": "^19.1.0",

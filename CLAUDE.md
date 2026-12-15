@@ -17,6 +17,7 @@ pnpm dev        # http://localhost:5173/idle-builder-v2/  (Vite base path is /id
 pnpm lint       # eslint (flat config, eslint.config.js)
 pnpm build      # tsc -b && vite build -> dist/
 pnpm preview
+pnpm balance    # pacing report vs the 10 h target (scripts/balance.ts, Node 24 type stripping, no deps)
 ```
 
 There is **no test framework**, and none should be added until the Phase 1 revamp in `docs/NEXT_STEPS.md` is done (Decision 16). Validate with `pnpm lint` and `pnpm build`, then check by hand in the browser. A push to `master` deploys to GitHub Pages (`.github/workflows/deploy.yml`, which runs lint and build).
@@ -67,6 +68,21 @@ Saves are not versioned and have no migration. Changing the shape of `Resources`
 - After a prestige the grid is empty and the castle is **not** re-seeded. This is a known bug: per Decision 15 it should be re-seeded the same way as on a new game.
 - Background tabs throttle `setInterval`, and offline progress is computed only on mount, so a hidden tab earns less than it should.
 - `docs/DESIGN.md` describes the game **as currently built** (re-baselined 2026-12-15). If you change behavior, update it in the same PR, along with `SESSION_LOG.md` and, for design choices, `DECISIONS.md`. Earlier drift happened because about 35 PRs skipped this.
+
+## Skills and agents (`.claude/`)
+
+| Name | Kind | Use for |
+|---|---|---|
+| `sync-docs` | skill (custom) | After any behavior change: update DESIGN, SESSION_LOG, DECISIONS, NEXT_STEPS, README, and both instruction files |
+| `balance-check` | skill (custom) | Before and after touching durations, costs, production, boosts or prestige numbers |
+| `add-building` | skill (custom) | Adding or reworking a building (config, 3 SVG icons, balance, docs) |
+| `frontend-design` | skill (Anthropic, unmodified) | Visual and UI polish work (NEXT_STEPS Phase 3) |
+| `docs-drift-auditor` | agent (custom, read-only) | Find where the docs disagree with the code |
+| `docs-drift-editor` | agent (VoltAgent, unmodified) | Apply minimal doc fixes from the auditor's handoff list |
+| `state-persistence-reviewer` | agent (custom, read-only) | Review changes to hooks, timers or localStorage (Phase 1) |
+| `balance-analyst` | agent (custom, read-only) | Evaluate pacing changes against Decision 13 |
+
+Third-party files are listed in `.claude/THIRD_PARTY_NOTICES.md`. Re-copy them from the source; don't edit them in place.
 
 ## Direction
 

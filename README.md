@@ -89,6 +89,7 @@ idle-builder-v2/
 │   ├── NEXT_STEPS.md       # Roadmap
 │   └── SESSION_LOG.md      # Session-by-session progress notes
 ├── public/                 # favicon(s)
+├── scripts/                # balance.ts (pnpm balance): pacing report
 ├── src/
 │   ├── assets/icons/       # SVG building (base/enhanced/ultra) and resource icons
 │   ├── components/         # Grid, GridCell, BuildingDetail, BuildingSelector, PrestigePanel,

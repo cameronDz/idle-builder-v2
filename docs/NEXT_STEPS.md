@@ -82,7 +82,7 @@ Alternative: flatten the requirements to 5/6/7/…/13/15 and use **×1.5**, whic
 **Plan.**
 1. Move the `2.5` constant out of `useTimer.ts` into `src/config/` (for example `balance.ts`), along with the production and upgrade-cost multipliers.
 2. Start from **×1.35 and the current requirements**. That leaves about 3 h of the 10 h budget for waiting on resources.
-3. Write a small balance script (`scripts/balance.ts`, run with `pnpm dlx tsx` and nothing installed). It simulates a greedy player: 3 build slots, upgrade costs against production, and the castle matching-level gate. It prints time per run and the total. Tune until the total is about 10 h. Upgrade costs (×1.8 / ×2.2) and production (×1.5) will probably need adjusting with the curve.
+3. ✅ *Scaffolded 2026-12-15:* `pnpm balance` (`scripts/balance.ts`, Node 24 type stripping, no dependencies) prints build-time tables and the castle critical path. **Still to do:** extend it so it simulates a greedy player: 3 build slots, upgrade costs against production, and the castle matching-level gate. It prints time per run and the total. Tune until the total is about 10 h. Upgrade costs (×1.8 / ×2.2) and production (×1.5) will probably need adjusting with the curve.
 4. **Trim the speed-up tiers** to about 4 (for example -1 min, -5 min, -15 min, -1 h), priced as a convenience. Review the castle-level scaling of their cost (`boostCostMultiplier`).
 5. Check the 3 h offline cap against the new pacing.
 6. Record the outcome as a decision in `DECISIONS.md`.

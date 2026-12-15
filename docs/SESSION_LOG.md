@@ -8,7 +8,8 @@
 - **Chore:** pnpm 9 → 10.34.10 (`packageManager`), Node 24 (`.nvmrc`, `engines`). CI reads both pins, and deploy runs `--frozen-lockfile` and `pnpm lint`. esbuild/@swc/core build scripts are allowlisted. The preinstall guard no longer needs `npx`.
 - **Docs:** added `CLAUDE.md` and `docs/NEXT_STEPS.md` (the roadmap). Recorded owner Decisions 12–16 (goal, 10 h pacing target, food/grid removal confirmed, castle re-seed after prestige, no tests until the revamp, saves may break).
 - **Docs:** re-baselined `DESIGN.md` against the code, added this log entry and the sprint entry below, recorded Decisions 17–20, and fixed the README (5×4 grid, project tree).
-- **Chore:** added Claude Code skills and agents under `.claude/`.
+- **Chore:** added Claude Code skills and agents under `.claude/`: custom skills `sync-docs`, `balance-check` and `add-building`; custom agents `docs-drift-auditor`, `state-persistence-reviewer` and `balance-analyst`; imported Anthropic `frontend-design` and VoltAgent `docs-drift-editor` (notices in `.claude/THIRD_PARTY_NOTICES.md`).
+- **Chore:** `pnpm balance` (`scripts/balance.ts` + `scripts/ts-hooks.mjs`) reports build times and the castle critical path. It confirms about 190,000 h at ×2.5 and 7.1 h at ×1.35.
 
 ### What's broken/missing
 - See DESIGN.md § Known Issues: the timer state is copied and drifts, background tabs under-earn, the castle isn't re-seeded after prestige.
