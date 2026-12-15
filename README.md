@@ -8,6 +8,8 @@ Place buildings on a 5×5 grid, manage resources, level up your settlement, and 
 
 ## How to Run
 
+Requires **Node 24** and **pnpm 10** (pinned via `packageManager` in `package.json`).
+
 ```bash
 pnpm install
 pnpm dev
@@ -25,7 +27,7 @@ Output is written to `dist/`.
 
 ## How to Deploy
 
-GitHub Pages auto-deploys on every push to `main` via GitHub Actions. The live URL is:
+GitHub Pages auto-deploys on every push to `master` via GitHub Actions. The live URL is:
 
 [https://camerondz.github.io/idle-builder-v2/](https://camerondz.github.io/idle-builder-v2/)
 
@@ -65,7 +67,8 @@ Dev mode is read once on mount and is never enabled in production by default.
 | UI Framework | React 19 |
 | Language | TypeScript ~5.8 |
 | Build Tool | Vite 7 |
-| Package Manager | pnpm 9 |
+| Runtime | Node 24 (see `.nvmrc`) |
+| Package Manager | pnpm 10 |
 | Styling | CSS Modules |
 | Persistence | localStorage |
 | Deployment | GitHub Pages (dev), itch.io (release) |
