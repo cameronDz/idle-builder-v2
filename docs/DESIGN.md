@@ -1,47 +1,49 @@
 # Game Design Document — Idle Builder v2
 
-**Last updated:** 2026-03-22
+**Last updated:** 2026-12-15. Re-baselined against the code at PR #71 plus the toolchain upgrade.
+
+> This document describes the game **as it is currently built**. Planned changes are in [NEXT_STEPS.md](NEXT_STEPS.md) and the reasons for past choices are in [DECISIONS.md](DECISIONS.md). When the code and this document disagree, the code wins, and this document should be fixed in the same PR.
 
 ---
 
 ## One-Liner
 
-> Place buildings on a grid, start construction timers, level them up, manage resources, and grow your settlement — progress persists even when you're away.
+> Place buildings on a grid, start construction timers, level them up, manage resources, and grow your settlement. Progress continues while you're away.
 
 ---
 
 ## Core Loop
 
-1. **PLACE** building on grid (costs resources)
-2. **START** construction timer
-3. **WAIT** (idle — timer runs even offline via localStorage)
-4. **COMPLETE** → building produces resources per tick
-5. **LEVEL UP** (costs more resources, longer timer, higher output)
-6. **FILL GRID** → unlock prestige
-7. **PRESTIGE** → reset grid, gain permanent multiplier
-8. **REPEAT** from step 1 with boosted rates
+1. **START**: a new game begins with the Stone Castle already placed at tile (2,0) and under construction.
+2. **PLACE** a building on an empty tile (costs resources). Construction starts automatically if a build slot is free.
+3. **WAIT**: timers keep running while the tab is closed, because they're stored as timestamps.
+4. **COMPLETE**: click "✔ Complete" to acknowledge the level-up. The building then produces resources every second.
+5. **LEVEL UP**: each level costs more and takes longer, and produces more.
+6. **CASTLE GATE**: other buildings can't pass the castle's level, and the castle needs a building of another type at its level before it can upgrade.
+7. **PRESTIGE**: once the castle reaches the required level, reset the grid and resources for permanent bonuses.
+8. **REPEAT** with faster rates, up to 10 prestiges.
 
 ---
 
-## Features by Priority
+## Features
 
-### P0 — Core (Sessions 1–2)
-- ✅ Grid-based building placement (5×5)
-- ✅ Real-time construction timers (persisted offline via localStorage)
-- ✅ Building leveling with escalating durations (`duration * 2.5^level`)
-- ✅ Concurrent build limits (max 3 buildings under construction at once)
-- ✅ Resource system: gold, wood, stone, ore, food
-- ✅ Building costs (deducted on placement)
-- ✅ Building production (awarded on tick)
-
-### P1 — Core-ish (Session 3)
-- ✅ Prestige / reset mechanic — 3 permanent bonus examples (see § Prestige below)
-- ⬜ Mobile-responsive layout
-
-### P2 — Polish (Session 3–4)
-- ⬜ Time Reduction Upgrades — spend resources to shorten active construction timers (replaces Achievement system; see § Time Reduction Upgrades below)
-- ⬜ Sound effects & visual juice
-- ✅ Tiered visual upgrades: base icon → enhanced icon → ultra icon (based on level)
+| Feature | Status |
+|---|---|
+| 5×4 grid placement, 8 building types | ✅ |
+| Construction timers (timestamp-based, survive reloads) | ✅ |
+| Leveling with escalating cost, duration and output | ✅ |
+| 3 concurrent build slots | ✅ |
+| Resources: gold, wood, stone, ore | ✅ |
+| Stone Castle foundation and level gating | ✅ |
+| Prestige (10 max, 4 bonuses) | ✅ |
+| Time Reduction Boosts | ✅ |
+| Offline production (3 h cap) with a "welcome back" modal | ✅ |
+| Destroy building (with confirmation) | ✅ |
+| Tiered SVG icons (base / enhanced / ultra) | ✅ |
+| Mobile-responsive layout (portrait and landscape) | ✅ |
+| Dev mode (clear resources / clear grid) | ✅ (see README) |
+| Visual effects and sound | ⬜ (NEXT_STEPS Phase 3) |
+| Save versioning | ⬜ (NEXT_STEPS Phase 1) |
 
 ---
 
@@ -49,313 +51,256 @@
 
 ```
 src/
-├── assets/icons/           # Placeholder SVGs / emoji strings
+├── App.tsx                   # Wires the hooks together; derives castleLevel for prestige
+├── main.tsx                  # React root (StrictMode)
+├── assets/icons/
+│   ├── buildings/            # <id>_{base,enhanced,ultra}.svg (24 files)
+│   └── resources/            # gold, wood, stone, ore (+ an unused food.svg)
 ├── components/
-│   ├── BuildingSelector    # Modal overlay: pick building type from list
-│   ├── Grid                # 5×5 grid container, manages cell state
-│   ├── GridCell            # Individual cell: empty (+) or occupied (building)
-│   └── ResourceBar         # Persistent top bar: gold/wood/stone counts
+│   ├── Grid                  # Grid section, slot badge, dev buttons, BuildingSelector host
+│   ├── GridCell              # Empty cell, or OccupiedCell (owns a useTimer per building)
+│   ├── BuildingDetail        # Modal: stats, upgrade cost and gates, speed-ups, destroy
+│   ├── BuildingSelector      # Modal: pick a building to place
+│   ├── PrestigePanel         # Collapsible panel: bonuses, castle requirement, prestige button
+│   ├── ResourceBar           # Top bar: counts + production per second
+│   ├── OfflineProgressModal  # "While you were away" summary
+│   ├── ConfirmDialog         # Generic confirm modal (Escape / backdrop to cancel)
+│   └── ResourceIcon          # <img> wrapper for resource SVGs
 ├── config/
-│   └── buildings.ts        # BuildingConfig[] — all building definitions
+│   ├── buildings.ts          # BuildingConfig + building data
+│   ├── buildingIcons.ts      # Icon map
+│   ├── resourceIcons.ts
+│   └── timeBoosts.ts         # TIME_BOOST_TIERS
 ├── hooks/
-│   ├── useGridSystem.ts    # Grid state, placement, removal, persistence
-│   └── useTimer.ts         # Per-building construction timer, offline sync
-├── types/
-│   └── game.ts             # All core interfaces
+│   ├── useGridSystem.ts      # Grid + instances, placement rules, persistence, castle seeding
+│   ├── useTimer.ts           # Per-building timer (localStorage `timer_<id>`)
+│   ├── useResources.ts       # Resource state, canAfford / spend / earn / reset
+│   ├── useProductionTick.ts  # 1 s interval that awards production
+│   ├── useOfflineProgress.ts # Awards production for time away on mount
+│   ├── usePrestige.ts        # Prestige state, bonus formulas, castle requirements
+│   └── useBodyScrollLock.ts  # Locks page scroll while a modal is open
+├── types/game.ts
 └── utils/
-    └── timeUtils.ts        # formatTime(ms) → "1m 30s"
+    ├── buildingUtils.ts      # getUpgradeCost, applyDiscount, formatNumber, formatCost, RESOURCE_KEYS
+    └── timeUtils.ts          # formatTime (s / m / h / d / w / y)
 ```
+
+State is held in hooks in `App` and passed down as props. There is no context or store.
 
 ---
 
 ## Data Models
 
 ```typescript
-interface Resources {
-  gold: number;
-  wood: number;
-  stone: number;
-}
+interface Resources { gold: number; wood: number; stone: number; ore: number; }
 
 interface BuildingTimer {
   hasStarted: boolean;
   isComplete: boolean;
   level: number;
-  progress: number; // 0–100
-  timeRemaining: number; // ms
+  progress: number;       // 0–100
+  timeRemaining: number;  // ms
 }
 
-interface GridPosition {
-  x: number;
-  y: number;
-}
+interface GridPosition { x: number; y: number; }
 
 interface BuildingInstance {
   buildingTypeId: string;
-  id: string;
+  id: string;             // `${typeId}_${Date.now()}_${random}`
   level: number;
   position: GridPosition;
-  buildingTimer: BuildingTimer;
+  buildingTimer: BuildingTimer;  // copy of the useTimer state (see Known Issues)
 }
 
-interface GridCell {
-  buildingInstance: BuildingInstance | null;
-  isOccupied: boolean;
-  position: GridPosition;
-}
+interface GridCell { buildingInstance: BuildingInstance | null; isOccupied: boolean; position: GridPosition; }
+
+interface PrestigeState { timesPrestiged: number; globalMultiplier: number; }
 
 interface BuildingConfig {
-  id: string;
-  name: string;
-  duration: number; // base ms
+  id: string; name: string;
+  duration: number;               // base ms at level 0
   maxCount: number;
-  icon: string; // emoji or SVG path
-  enhancedIcon: string;
-  ultraIcon: string;
-  /** Resources spent on initial placement. */
-  cost: Resources;
-  /**
-   * When set, upgrade costs scale from this value instead of `cost`.
-   * Used when placement cost differs from the intended upgrade base
-   * (e.g. Stone Castle is placed free but upgrades scale from its original expensive cost).
-   */
-  upgradeCostBase?: Resources;
+  icon: string; enhancedIcon: string; ultraIcon: string;
+  cost: Resources;                // placement cost
+  upgradeCostBase?: Resources;    // overrides `cost` as the upgrade base
   upgradeCostMultiplier: number;
-  production: Resources;
+  production: Resources;          // per second at level 1
   productionMultiplier: number;
-  /** Must be placed before any other building. */
   isFoundation?: boolean;
-  /** When true, upgrading requires another building at the castle's current level. */
   upgradeRequiresMatchingLevel?: boolean;
 }
-
-interface PrestigeState {
-  timesPrestiged: number;
-  globalMultiplier: number;
-}
 ```
+
+### Persistence (localStorage)
+
+| Key | Contents |
+|---|---|
+| `idle-builder-resources` | `Resources` |
+| `idle-builder-grid` | `GridCell[][]` |
+| `idle-builder-instances` | `BuildingInstance[]` |
+| `idle-builder-prestige` | `PrestigeState` |
+| `idle-builder-last-seen` | epoch ms, refreshed every 60 s and on visibility change or unload |
+| `timer_<instanceId>` | `{ startTime, isCompleted, level, baseDuration }` |
+| `devMode` | `'true'` enables the dev buttons |
+
+Saves are not versioned. Resources and timers sync across tabs through `StorageEvent`.
+
+---
+
+## Formulas
+
+| Quantity | Formula |
+|---|---|
+| Build duration | `floor(duration × (1 − buildSpeedDiscount) × 2.5^level)` |
+| Upgrade cost (level ≥ 1) | `ceil((upgradeCostBase ?? cost) × upgradeCostMultiplier^level)`, then the prestige discount (floored). The level 0 build is free beyond the placement cost |
+| Production / s | `production × productionMultiplier^(level − 1) × globalMultiplier`, for completed buildings only |
+| Icon tier | base at Lv 0–1, enhanced at Lv 2–4, ultra at Lv 5+ |
+
+Starting resources: 💰100 🌲50 🪨25 ⛓0 (scaled by prestige, see below).
 
 ---
 
 ## Buildings
 
-All five resource columns are: **Gold / Wood / Stone / Ore / Food**
+Columns are **Gold / Wood / Stone / Ore**. Listed in selector order.
 
-| Building | Duration | Max | Cost (G/W/S/O/F) | Production /s (G/W/S/O/F) | Notes |
+| Building | Base duration | Max | Placement cost | Production /s at Lv1 | Notes |
 |---|---|---|---|---|---|
-| 🏰 Stone Castle | 12s | **1** | **Free** (upgrades scale from 50/30/40/10/0) | **8**/0/0/0/0 | Foundation — must be first; `upgradeCostMultiplier: 2.2`; upgrade requires matching-level partner |
-| 🏠 Wooden House | 3s | 8 | 0/10/0/0/0 | **2**/0/0/0/0 | |
-| 🌾 Farm | 6s | 6 | 5/15/0/0/0 | 0/0/0/0/**5** | |
-| 🌀 Windmill | 4.5s | 4 | 10/20/5/0/0 | 0/0/0/0/**2** | |
-| 🗼 Watch Tower | 9s | 3 | 20/25/15/5/0 | **3**/0/0/0/0 | |
-| 🏚️ Barn | 4s | 5 | 5/20/0/0/0 | 0/0/0/0/**4** | |
-| ⚒️ Forge | 7.5s | 3 | 25/10/20/0/0 | 0/0/0/**3**/0 | |
-| 🏪 Market | 10s | 2 | 30/20/10/0/0 | **5**/0/0/0/0 | |
-| ⛏️ Ore Mine | 8s | 3 | 15/15/10/0/0 | 0/0/0/**3**/0 | |
-| 🪵 Lumber Yard | 5s | **7** | 10/25/5/0/0 | 0/**3**/0/0/0 | |
-| 🪨 Quarry | 6s | 4 | 10/5/0/0/0 | 0/0/**3**/0/0 | |
+| Lumber Yard | 5 s | 7 | 10/25/5/0 | 0/**3**/0/0 | Only wood source |
+| Quarry | 6 s | 4 | 10/5/0/0 | 0/0/**3**/0 | Only stone source |
+| Market | 10 s | 2 | 30/20/10/0 | **5**/0/0/0 | |
+| Wooden House | 3 s | 8 | 0/10/0/0 | **2**/0/0/0 | Cheapest building |
+| Watch Tower | 9 s | 3 | 20/25/15/5 | **3**/0/0/0 | Only building that needs ore to place |
+| Forge | 7.5 s | 2 | 25/10/20/0 | 0/0/0/**6** | |
+| Ore Mine | 8 s | 3 | 15/15/10/0 | 0/0/0/**3** | |
+| Stone Castle | 12 s | 1 | **Free** | **8**/0/0/0 | Foundation; upgrades scale from 50/30/40/10 at ×2.2 |
 
-All non-castle buildings: `upgradeCostMultiplier: 1.8`, `productionMultiplier: 1.5`
+All non-castle buildings use `upgradeCostMultiplier: 1.8`. All buildings use `productionMultiplier: 1.5`. Total possible buildings (30) exceeds the grid (20 tiles), so the player has to choose.
 
-### Stone Castle mechanics
+### Stone Castle rules
 
-- **Foundation:** The castle is the only building available when the grid is empty. All other buildings are locked until the castle exists. The `BuildingSelector` shows a yellow hint and grays out non-castle cards with a "Build the Stone Castle first" tooltip.
-- **Free placement:** `cost: all zeros`. The forced first step should not be a resource gate.
-- **Expensive upgrades:** `upgradeCostBase: { gold: 50, wood: 30, stone: 40, ore: 10 }` with `upgradeCostMultiplier: 2.2`. Level-1→2 costs ×2.2 the base; level-2→3 costs ×4.84; each step is a significant resource sink.
-- **Level-matching upgrade gate:** To start a castle upgrade from level L to L+1, at least one other building on the grid must have `level >= L`. The `BuildingDetail` panel shows an "Upgrade Requires" row (green ✔ / red ✘) and the Start Construction button is disabled until the condition is met.
+- **Pre-placed** at (2,0) on a new game, already under construction.
+- **Foundation:** no other building can be placed while the castle doesn't exist. The selector shows a hint and lists the castle first.
+- **Level cap:** no other building can start an upgrade beyond the castle's current level.
+- **Matching-level gate:** to upgrade from level L (L ≥ 1), a building of a *different type* must be at level ≥ L.
+- **Destroy:** only allowed at level ≤ 1 while it's the only building on the grid. Other buildings can always be destroyed (with confirmation).
+
+### Build slots and actions
+
+- 3 slots. A slot is held from the start of construction until the player clicks "✔ Complete", so a finished building that hasn't been acknowledged still blocks a slot.
+- **⚡ Finish:** free instant completion once 30 s or less remain.
+- Production starts only after a building is acknowledged (see Known Issues).
 
 ---
 
 ## Prestige
 
-> Implemented in Session 3. Requires the **Stone Castle to be at a specific level** (tiered per prestige number) and caps at **10 total prestiges**.
+Shown in a collapsible `PrestigePanel`. On mobile it sits above the grid. A pulsing badge appears when prestige is available.
 
-### Trigger
+**Trigger:** "✨ Prestige & Reset" (with confirmation). It increments `timesPrestiged`, clears the grid and every `timer_*` key, and resets resources to the scaled starting pack. The castle is currently **not** re-seeded; Decision 15 says it should be.
 
-When the player clicks **✨ Prestige & Reset** (shown in `PrestigePanel`):
-1. The grid is cleared (`clearGrid`).
-2. Resources are reset to the post-prestige starting pack.
-3. `timesPrestiged` is incremented and saved to localStorage (`idle-builder-prestige`).
+### Castle level required
 
-### Castle Level Requirements (tiered)
-
-The Stone Castle must reach a minimum level before each prestige is unlocked.
-Prestige is capped at 10 total (`MAX_PRESTIGES = 10`).
-
-| Prestige # | Required Castle Level |
+| Next prestige # | Castle level |
 |---|---|
-| 1 – 3  | 10 |
-| 4 – 6  | 12 |
-| 7 – 9  | 15 |
+| 1 | 5 |
+| 2 | 8 |
+| 3 | 10 |
+| 4–6 | 12 |
+| 7–9 | 15 |
 | 10 (max) | 20 |
 
-Implemented via `computeRequiredCastleLevel(nextPrestigeNumber)` in `usePrestige.ts`.
-`App.tsx` derives `castleLevel` from `buildingInstances` (looks up `'stone_castle'`'s `buildingTimer.level`) and passes it to `setCastleLevel` in the hook. The hook then computes:
+`MAX_PRESTIGES = 10`. Implemented in `computeRequiredCastleLevel` (`usePrestige.ts`).
 
-```ts
-canPrestige = timesPrestiged < MAX_PRESTIGES && castleLevel >= requiredCastleLevel
-```
+### Bonuses (n = times prestiged)
 
-`PrestigePanel` shows a live "Castle Required" row displaying the current vs required level (green when met, red when not), and updates the hint text accordingly.
-
-### 3 Prestige Bonus Examples
-
-Each run, all three bonuses scale with the number of times the player has prestiged.
-
-#### Example 1 — Production Multiplier (`globalMultiplier`)
-
-Every building's resource output is multiplied by `globalMultiplier`.
-
-```
-globalMultiplier = 1.0 + timesPrestiged × 0.5
-```
-
-| Prestiges | Multiplier |
-|---|---|
-| 0 | ×1.0 (no bonus) |
-| 1 | ×1.5 |
-| 2 | ×2.0 |
-| 4 | ×3.0 |
-
-**Integration:** passed as the third argument to `useProductionTick`; applied inside `calculateProduction` alongside the per-level building multiplier.
-
-#### Example 2 — Starting Resources Bonus (`startingResources`)
-
-The resource pack granted at the start of each run scales upward with prestige count.
-
-```
-factor = 1 + timesPrestiged × 0.25
-startingGold = floor(100 × factor)   // 100 → 125 → 150 → …
-startingWood = floor(50  × factor)   //  50 →  62 →  75 → …
-// etc.
-```
-
-**Integration:** `resetResources` in `useResources` accepts an optional `customStarting?: Resources` argument. `usePrestige.prestige()` computes the scaled pack via `computeStartingResources(newPrestigeCount)` and passes it to `resetResources`.
-
-#### Example 3 — Building Cost Discount (`costDiscount`)
-
-All building placement and upgrade costs are reduced by a flat percentage, capped at 50 %.
-
-```
-costDiscount = min(timesPrestiged × 0.1, 0.5)
-```
-
-| Prestiges | Discount |
-|---|---|
-| 0 | 0 % |
-| 1 | 10 % |
-| 3 | 30 % |
-| 5+ | 50 % (cap) |
-
-**Integration:** `costDiscount` is threaded from `usePrestige` → `App` → `Grid` → `GridCell` / `BuildingDetail` / `BuildingSelector`. The utility function `applyDiscount(cost, discount)` in `buildingUtils.ts` applies the reduction (floor per resource). Used whenever `spend()` or `canAfford()` is called for a building cost.
-
-### Implementation files
-
-| File | Change |
-|---|---|
-| `src/hooks/usePrestige.ts` | Hook — state, storage, bonus computations, tiered castle-level requirements, trigger |
-| `src/components/PrestigePanel.tsx` | Component — displays all 3 examples + castle requirement row + prestige button |
-| `src/utils/buildingUtils.ts` | Added `applyDiscount(cost, discount)` |
-| `src/hooks/useProductionTick.ts` | Added `globalMultiplier` parameter (Example 1) |
-| `src/hooks/useResources.ts` | `resetResources` now accepts `customStarting?: Resources` (Example 2) |
-| `src/components/Grid.tsx` | Threads `costDiscount`, applies discount on placement spend |
-| `src/components/GridCell.tsx` | Threads `costDiscount`, applies discount on upgrade spend |
-| `src/components/BuildingDetail.tsx` | Displays discounted upgrade cost |
-| `src/components/BuildingSelector.tsx` | Displays discounted placement cost, checks affordability against discounted cost |
-| `src/App.tsx` | Derives `castleLevel` from `buildingInstances`, wires `setCastleLevel`, passes `castleLevel` + `requiredCastleLevel` to `PrestigePanel` |
-
----
-
-## Time Reduction Upgrades
-
-> Implemented (replaces the planned Achievement system). Accessible via the **BuildingDetail modal** while a building is under active construction.
-
-### Motivation
-
-An achievement system (the original P2 goal) would reward milestones passively — it gives information, not agency. Time Reduction Upgrades serve a similar "reward progression" function but let the player make an active decision: *pay now to get this building done faster*. This creates meaningful resource-spend decisions beyond the existing build-cost and upgrade-cost sinks.
-
-### Tiers
-
-Two tiers are defined in `src/config/timeBoosts.ts`. Both reduce the remaining time on the **currently selected building's** active construction timer.
-
-| Tier | Reduction | Cost |
+| Bonus | Formula | Cap |
 |---|---|---|
-| ⏩ Quick Boost | −1 minute | 💰50 🌲25 |
-| ⏩ Rush Boost  | −5 minutes | 💰200 🌲100 🪨50 |
-
-Costs are designed to become accessible around building level 4+ (when base timers start exceeding one minute). At level 3 a Wooden House takes ~47 s — boosts do nothing useful. At level 5 (~5 min) both tiers are impactful.
-
-### Mechanics
-
-- Boosts are **per-building** — they only affect the building whose detail modal is open.
-- If a boost reduces remaining time to 0 or below, the timer **completes immediately** (level increments, "✔ Acknowledge & Level Up" becomes available).
-- Boost buttons are **disabled** when the player cannot afford the cost (greyed out with a tooltip showing the full cost).
-- Boosts are hidden when the building is not under active construction (idle or already complete).
-
-### Overflow handling
-
-The reduction is applied by shifting the stored `startTime` back in time. If the shifted elapsed time `≥ adjustedDuration`, `reduceTime` in `useTimer` sets `isComplete: true` and increments the level directly, mirroring the `completeTimer` path. No negative `timeRemaining` values reach the UI.
-
-### Implementation files
-
-| File | Change |
-|---|---|
-| `src/config/timeBoosts.ts` | New — `TimeBoostTier` interface and `TIME_BOOST_TIERS` constant |
-| `src/hooks/useTimer.ts` | Added `reduceTime(ms)` exported from `UseTimerReturn` |
-| `src/components/BuildingDetail.tsx` | Added `spend` + `onReduceTime` props; renders "⏩ Speed Up" section when building is in-progress |
-| `src/components/BuildingDetail.module.css` | Styles for boost section, boost buttons, and unaffordable state |
-| `src/components/GridCell.tsx` | Threads `reduceTime` and `spend` into `BuildingDetail` |
+| Production multiplier | `1 + 0.5n` | n/a (×6 at n = 10) |
+| Starting resources | `floor(base × (1 + 0.25n))` | n/a |
+| Cost discount (placement + upgrades) | `0.1n` | 50 % |
+| Build speed | `0.01n` faster | 10 % |
 
 ---
 
-### Overview
+## Time Reduction Boosts
 
-- **Early game (free/cheap):** Wooden House (free) and Quarry (10g/5w) are the starting buildings. Barn and Farm are the next step.
-- **Mid game:** Windmill, Watch Tower, Forge, Lumber Yard, Ore Mine all require moderate mixed resources.
-- **Late game:** Stone Castle and Market are the most expensive and most powerful buildings.
-- **Resource loops:** Wood comes from Lumber Yard; Stone from Quarry; Ore from Ore Mine/Forge; Food from Farm/Barn/Windmill; Gold from Wooden House, Watch Tower, Market, and Stone Castle.
+These replaced the planned Achievement system (PR #33). They appear in `BuildingDetail` while a building is under construction with **more than 30 s remaining** (below that, the free ⚡ Finish is offered instead).
 
-### Suggestion 1 — Wooden House: specialize on gold (implemented)
+| Tier | Reduction | Base cost (G/W/S/O) |
+|---|---|---|
+| boost_1min | 1 min | 50/25/0/0 |
+| boost_5min | 5 min | 200/100/50/0 |
+| boost_15min | 15 min | 750/375/200/25 |
+| boost_1hr | 1 h | 2,000/1,000/500/100 |
+| boost_5hr | 5 h | 10k/5k/2.5k/500 |
+| boost_24hr | 24 h | 50k/25k/12.5k/2.5k |
+| boost_1week | 1 w | 350k/175k/87.5k/17.5k |
+| boost_12week | 12 w | 2m/1m/500k/100k |
+| boost_1yr | 1 y | 10m/5m/2.5m/500k |
+| boost_6yr | 6 y | 60m/30m/15m/3m |
 
-**Problem:** The original Wooden House produced both 💰1 gold *and* 🍖1 food per second, making it an overly general starter building that competed with dedicated food producers (Farm, Barn) before the player had any of them. This blurred the production identity of early buildings.
+**Display rules:**
+- A tier is shown only if the remaining time is at least 50 % of its reduction.
+- At most the **4 largest** tiers that pass that check are shown.
+- **Cost scaling:** base cost × `max(1, castleLevel)`. For the castle itself, its own level is used.
+- Unaffordable tiers are disabled, with the missing resources highlighted in red.
+- If a boost reduces the remaining time past zero, the building completes immediately (`useTimer.reduceTime` shifts the stored `startTime`).
 
-**Change:** Wooden House now produces 💰**2** gold/s and no food. It becomes a pure economic building — residents paying rent — while food production is cleanly delegated to Farm and Barn.
-
-### Suggestion 2 — Farm: produce food, not wood (implemented)
-
-**Problem:** The original Farm produced 🌲2 wood/s + 🍖3 food/s. Farms don't harvest lumber; that overlap with the Lumber Yard was confusing and diluted the Lumber Yard's purpose as the wood specialist.
-
-**Change:** Farm now produces 🍖**5** food/s and no wood or gold. This makes Farm the dominant food producer, creates a clear thematic role, and gives the Lumber Yard exclusive ownership of wood production in the early game.
-
-### Suggestion 3 — Stone Castle: reward the investment (implemented)
-
-**Problem:** The original Stone Castle cost 50g/30w/40s/10o — the most expensive building in the game by a wide margin — yet only produced 💰5 gold/s + 🪨3 stone/s. The Market, costing less than half as much (30g/20w/10s), produced the same 5 gold plus four other resources. The Castle offered no meaningful incentive to invest.
-
-**Change:** Stone Castle now produces 💰**8** gold/s (up from 5). The Castle becomes the dominant gold producer, justifying its premium upgrade cost and making it a strong late-game investment.
+> The long tiers exist because of the ×2.5 duration curve. NEXT_STEPS Phase 2 plans to flatten the curve and trim this list to about 4 tiers (Decision 13).
 
 ---
 
-## Session Plan
+## Offline Progress
 
-| Session | Goals |
-|---|---|
-| **1** | Scaffold new repo, port grid + timer system, get core placement working |
-| **2** | Resource system, building costs, production ticks |
-| **3** | Prestige, juice & polish |
-| **4** | Bug bash, mobile responsiveness, persistence hardening |
-| **5** | Build, deploy to itch.io, release, marketing |
+- On mount, if at least 1 min has passed since `idle-builder-last-seen`, production per second × the elapsed seconds (capped at **3 h**) is awarded and summarized in `OfflineProgressModal`.
+- Offline production uses each building's stored level and completion state as of the last save.
+- Timers progress independently: they're timestamp-based and have no cap.
+
+---
+
+## UI Notes
+
+- Numbers use `formatNumber` (k / m / b / t). Durations use `formatTime` (s / m / h / d / w / y).
+- Modals use `ConfirmDialog` (no `window.confirm`) and lock page scroll.
+- Icons are custom SVGs (PR #71), and resource icons are SVGs (PR #47). Emoji remain only in some labels and buttons.
+
+---
+
+## Known Issues
+
+Tracked in [NEXT_STEPS.md](NEXT_STEPS.md) Phase 1:
+
+- `BuildingInstance.buildingTimer` lags behind `useTimer` until acknowledgement. Production, prestige gating and slot counts read the stale copy.
+- Production adds a fixed amount every 1 s, so background tabs (where browsers slow timers down) earn less than they should.
+- After a prestige the castle isn't re-seeded.
+- `removeBuilding` leaves the `timer_<id>` key behind.
+- Some state updaters have side effects, which run twice under StrictMode in dev.
+
+---
+
+## Original Session Plan (historical)
+
+| Session | Goal | Outcome |
+|---|---|---|
+| 1 | Scaffold, grid, timers | Done (2026-03-19) |
+| 2 | Resources, costs, production | Done (2026-03-20 → 03-22) |
+| 3 | Prestige, juice & polish | Prestige, boosts and offline done; juice not started |
+| 4 | Bug bash, mobile, persistence | Mobile done (April); persistence pending |
+| 5 | itch.io release | Pending |
+
+The current roadmap is in [NEXT_STEPS.md](NEXT_STEPS.md).
 
 ---
 
 ## Scope Cuts
 
-The following are explicitly **out of scope** for v2:
+Out of scope for v2:
 
-- No multiplayer
-- No server-side persistence
-- No in-app purchases / monetization
-- No procedural map generation
-- No complex tech trees (flat building list only)
-- No Phaser or game engine (React is the right tool for a UI-driven idle game)
-- No population or energy resource types — these require new game-loop mechanics (cap logic, running costs) that don't fit the current accumulate-and-spend model; deferred to v3 (see Decision 8)
-- No building synergies — cut from scope; the flat production model is sufficient for v2 (see Decisions 9 & 10)
+- Multiplayer, server-side persistence, monetization
+- Procedural maps and tech trees
+- Phaser or another game engine (Decisions 2 and 7)
+- Population and energy resources (Decision 8)
+- Building synergies (Decisions 9 and 10; never implemented, removed from the docs in PR #53)
+- **Food resource and Farm / Barn / Windmill** (removed in PR #67; confirmed in Decision 14)
+- **5×5 grid** (trimmed to 5×4 in PR #67; Decision 14)
